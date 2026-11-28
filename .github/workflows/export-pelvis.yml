@@ -1,0 +1,29 @@
+name: Export pelvic anatomy
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: Direct HTTPS URL to original Z-Anatomy Startup.blend
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Fetch source
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+        run: curl --fail --location --proto '=https' --retry 3 "$SOURCE_URL" -o source.blend
+      - name: Export
+        run: blender --background --factory-startup --disable-autoexec source.blend --python-exit-code 1 --python scripts/export_pelvis.py -- output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pelvic-anatomy
+          path: output/
+          if-no-files-found: error
