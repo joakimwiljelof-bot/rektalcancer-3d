@@ -1,0 +1,19 @@
+import bpy, re, json, os, sys
+from pathlib import Path
+out=Path(sys.argv[sys.argv.index("--")+1])
+out.mkdir(parents=True,exist_ok=True)
+pattern=re.compile(r"rectum|anal canal|sphincter|puborect|pubo.analis|pubococcy|iliococcy|levator ani|coccygeus|obturator|piriformis|iliac|sacral|sacrum|coccyx|hip bone|ilium|ischium|pubis|prostate|seminal gland|seminal vesicle|urinary bladder|ureter|sigmoid|mesorect|pudendal|psoas|pelvic fascia",re.I)
+objects=[o for o in bpy.data.objects if o.type=="MESH" and pattern.search(o.name) and not re.search(r"\.(?:[ijg]|[oe]\d*)$",o.name)]
+if not objects: raise RuntimeError("No matching anatomy meshes")
+bpy.ops.object.select_all(action="DESELECT")
+manifest=[]
+for o in objects:
+    if o.name not in bpy.context.view_layer.objects: continue
+    o.hide_set(False)
+    o.hide_viewport=False
+    o.select_set(True)
+    manifest.append({"name":o.name,"vertices":len(o.data.vertices),"matrix_world":[list(row) for row in o.matrix_world]})
+if not manifest: raise RuntimeError("No selectable meshes")
+bpy.ops.export_scene.gltf(filepath=str(out/"pelvis.glb"),export_format="GLB",use_selection=True)
+(out/"manifest.json").write_text(json.dumps(manifest,indent=2))
+print("Exported",len(manifest),"objects")
