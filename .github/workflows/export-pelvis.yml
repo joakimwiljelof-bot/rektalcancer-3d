@@ -8,7 +8,7 @@ on:
         default: https://raw.githubusercontent.com/Z-Anatomy/Models-of-human-anatomy/master/Z-Anatomy.zip
         type: string
 permissions:
-  contents: read
+  contents: write
 jobs:
   export:
     runs-on: ubuntu-latest
@@ -33,3 +33,17 @@ jobs:
           name: pelvic-anatomy
           path: output/
           if-no-files-found: error
+      - name: Publish verified export
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: |
+          test -s output/pelvis.glb
+          mkdir -p assets
+          cp output/pelvis.glb output/manifest.json assets/
+          printf '%s\n' 'Z-Anatomy / BodyParts3D © DBCLS; CC BY-SA 4.0; selected anatomy exported to GLB.' 'https://github.com/Z-Anatomy/Models-of-human-anatomy' 'https://creativecommons.org/licenses/by-sa/4.0/' > assets/ATTRIBUTION.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish pelvic anatomy assets"
+            git push origin HEAD:main
+          fi
