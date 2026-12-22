@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Bäckenatlas – MR & kärlanatomi v8</title>
+<style>
+:root{color-scheme:dark;--bg:#10151b;--panel:#1a222b;--line:#35424f;--muted:#a9b5c1;--text:#f4f7fa;--accent:#99d9d4}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,sans-serif}main{max-width:1180px;margin:auto;padding:20px}header{margin-bottom:18px}h1{font-size:clamp(23px,4.4vw,36px);line-height:1.15;letter-spacing:-.7px;margin:0 0 7px}h2{font-size:16px;margin:0 0 10px}p{margin:5px 0}.muted{color:var(--muted);font-size:13px}.warning{border-left:3px solid #ffd84b;padding:9px 13px;background:#282719;border-radius:4px;color:#ffe8a4;font-size:13px;margin-top:12px}.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);gap:14px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}.image{position:relative;background:#06080b;border-radius:10px;overflow:hidden;aspect-ratio:1}.image canvas{display:block;width:100%;height:auto;touch-action:none}.orient{position:absolute;color:#fff;text-shadow:0 1px 5px #000;font-weight:600;font-size:13px;pointer-events:none}.a{left:50%;top:5px}.p{left:50%;bottom:5px}.r{left:7px;top:50%}.l{right:7px;top:50%}.slice{display:flex;align-items:center;justify-content:space-between;margin:9px 0;gap:8px}.slice strong{font-variant-numeric:tabular-nums;font-size:17px}.buttons{display:flex;gap:6px;flex-wrap:wrap}button{background:#283744;color:#fff;border:1px solid #496171;border-radius:8px;padding:8px 11px;font:inherit;cursor:pointer;min-height:40px}button:hover,button:focus-visible{background:#385363}button:disabled{opacity:.45}input[type=range]{width:100%;accent-color:var(--accent);height:32px}.sl{display:flex;gap:9px;justify-content:space-between;color:var(--muted);font-size:12px}.set{margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px}.entry{display:flex;align-items:center;gap:9px;padding:5px 0;cursor:pointer}.entry input{width:19px;height:19px;accent-color:var(--accent);flex-shrink:0}.swatch{width:24px;border-top:3px solid var(--c);flex-shrink:0}.swatch.dash{border-top-style:dashed}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.metric{border:1px solid var(--line);border-radius:9px;padding:9px}.metric b{display:block;font-size:20px;font-variant-numeric:tabular-nums;color:#fce0a7}.metric span{display:block;font-size:12px;color:var(--muted)}details{font-size:13px;margin-top:12px}summary{cursor:pointer;color:var(--accent)}a{color:var(--accent)}footer{margin-top:15px;color:var(--muted);font-size:12px}#err{color:#ffb5a5}
+@media(max-width:700px){main{padding:10px}.layout{grid-template-columns:1fr}.panel{padding:10px}.image{max-height:68vh;aspect-ratio:1;margin:auto;max-width:68vh}.slice strong{font-size:15px}header{margin-bottom:10px}}
+</style></head>
+<body><main><header><h1>Bäckenatlas – MR & kärlanatomi v8</h1><p class="muted">Gold Atlas · lokal bildfil · inga bilder skickas över nätet</p><div class="warning">Forsknings- och undervisningsutkast. Streckade muskler, kärl och lymfkörtelgrupper är atlasreferenser från en annan individ. De visar inte patientens kärl eller körtlar, och är inte CTV. Mesorektum v7 är en geometrisk korrigering, inte validerad patientsegmentering. Ej för klinisk targetdefinition.</div><div class="panel" style="margin-top:12px"><label for="file"><b>Öppna MR-data (JSON)</b></label><p class="muted">Välj den nedladdade v8-filen från Filer på din enhet.</p><input id="file" type="file" accept=".json,application/json" style="width:100%;margin-top:8px;font:inherit"><p id="fileStatus" class="muted" role="status">Ingen fil vald.</p></div></header>
+<div class="layout"><section class="panel"><div class="image"><canvas id="canvas" width="1024" height="1024" aria-label="Axial MR-bild med valbara anatomiska konturer"></canvas><span class="orient a">A</span><span class="orient p">P</span><span class="orient r">R</span><span class="orient l">L</span></div><div class="slice"><strong id="level">Välj MR-data ovan</strong><div class="buttons"><button id="prev" aria-label="Föregående snitt">− Snitt</button><button id="next" aria-label="Nästa snitt">+ Snitt</button></div></div><input id="slice" type="range" min="0" max="83" step="1" value="36" aria-label="MR-snitt"><div class="sl"><span>Kaudalt</span><span>Kraniellt</span></div><div class="slice"><div class="buttons"><button id="zoomout" aria-label="Zooma ut">− Zoom</button><button id="zoomin" aria-label="Zooma in">+ Zoom</button><button id="reset">Återställ</button></div><span class="muted" id="zoomlabel"></span></div><div class="sl"><span>Konturstyrka</span><span id="oplabel">100 %</span></div><input id="opacity" type="range" min="10" max="100" step="5" value="100" aria-label="Konturstyrka"><p class="muted">Dra bilden vid förstoring. Piltangenter byter snitt.</p><p id="err" role="status"></p></section>
+<aside class="panel"><h2>Konturer</h2><div class="set" id="patient"><strong>Gold Atlas / jämförelsekonturer</strong></div><div class="set" id="atlas"><strong>Z-Anatomy – atlasreferens</strong><p class="muted">Streckad kontur, registrerad mot CT-skelett.</p></div><div class="buttons" style="margin-bottom:10px"><button id="onlyMR">Endast MR</button><button id="standard">Standardvy</button><button id="vascular">Kärlvy</button><button id="lymph">Lymfreferenser</button></div><div class="set" id="arteries"><strong style="color:#ff8582">Artärer · atlasreferens</strong></div><div class="set" id="veins"><strong style="color:#78a7ff">Vener · atlasreferens</strong></div><div class="set" id="nodes"><strong style="color:#a6e78b">Lymfkörtelgrupper · atlasreferens</strong><p class="muted">Inte individuella patientkörtlar, metastaser eller målvolymer.</p></div><details><summary>Geometrisk kontroll av atlasreferenser</summary><p class="muted" id="refqc">Ingen data inläst.</p><div id="flags" class="muted"></div></details>
+<h2 style="margin-top:18px">Mesorektum – geometrikontroll</h2><p class="muted">Överlapp v5 → v7 i aktuellt snitt (uppskattat från raster):</p><div class="two"><div class="metric"><b id="sv"></b><span>Sädesblåsor</span></div><div class="metric"><b id="bone"></b><span>CT-skelett</span></div></div><p class="muted" id="qc">Ingen data inläst.</p>
+<details><summary>Registrering och källor</summary><p>Atlasreferensen bygger på likformig registrering mot ett CT-skelett. Det innebär inte att muskelkonturerna är patientanpassade.</p><p>Gold Atlas – Male Pelvis – Gentle Radiotherapy, Nyholm med flera, <a href="https://doi.org/10.5281/zenodo.583096">Zenodo</a>. Z-Anatomy / BodyParts3D, <a href="https://github.com/LluisV/Z-Anatomy">Z-Anatomy</a>, CC BY-SA 4.0 för atlasreferensgeometrin. MR-data läses enbart från din egen lokala fil; ingen överföring till servern. Privat forskningsmaterial – distribuera inte vidare utan behörighet.</p></details></aside></div><footer>Version 8 · geometrisk jämförelse · atlasreferensen är ett separat lager.</footer></main>
+
+<script>
+let data=[]; const $=id=>document.getElementById(id);
+const groups=[
+ {id:'rect',kind:'p',label:'Rektum / analkanal',keys:['Rectum','Anal canal'],color:'#f3bb91',on:true},
+ {id:'meso',kind:'p',label:'Mesorektum v5 (tidigare utkast)',keys:['Mesorectum draft MR v5'],color:'#ffd84b',on:false},
+ {id:'meso7',kind:'p',label:'Mesorektum v7 (geometriskt utkast)',keys:['Mesorectum draft MR v7'],color:'#49e3f3',on:true},
+ {id:'prost',kind:'p',label:'Prostata',keys:['Prostate'],color:'#9ee3bc',on:true},
+ {id:'sv',kind:'p',label:'Sädesblåsor',keys:['Seminal vesicles'],color:'#52e0bd',on:true},
+ {id:'blad',kind:'p',label:'Urinblåsa',keys:['Urinary bladder'],color:'#81c8ff',on:true},
+ {id:'ske',kind:'p',label:'CT-skelett',keys:['Hip bone - CT skeleton'],color:'#dadde3',on:true},
+ {id:'fem',kind:'p',label:'Femurhuvuden',keys:['Femoral head_L','Femoral head_R'],color:'#d2c2aa',on:false},
+ {id:'nerv',kind:'p',label:'Neurovaskulära buntar',keys:['Neurovascular bundles'],color:'#e4bcf3',on:false},
+ {id:'pen',kind:'p',label:'Penisbulb',keys:['Penile bulb'],color:'#e3ae77',on:false},
+ {id:'obt',kind:'a',label:'M. obturator internus',keys:['Obturator internus.l','Obturator internus.r'],color:'#ff9273',on:true},
+ {id:'pir',kind:'a',label:'M. piriformis',keys:['Piriformis muscle.l','Piriformis muscle.r'],color:'#ffb994',on:true},
+ {id:'ili',kind:'a',label:'M. iliacus',keys:['Iliacus muscle.l','Iliacus muscle.r'],color:'#d995ff',on:false},
+ {id:'floor',kind:'a',label:'M. levator ani – delmuskler',keys:['Iliococcygeus muscle.l','Iliococcygeus muscle.r','Pubo-analis muscle.l','Pubo-analis muscle.r','Pubococcygeus muscle.l','Pubococcygeus muscle.r'],color:'#f39ac2',on:false},
+ {id:'cocc',kind:'a',label:'M. coccygeus (osäker passform)',keys:['Coccygeus muscle.l','Coccygeus muscle.r'],color:'#e7a9ef',on:false},
+ {id:'abone',kind:'a',label:'Atlasens skelett (registreringskontroll)',keys:['Hip bone.l','Hip bone.r','Sacrum','Coccyx'],color:'#a7b3ff',on:false}
+,
+{"id": "aca", "kind": "a", "section": "arteries", "label": "A. iliaca communis", "keys": ["Common iliac artery.l", "Common iliac artery.r"], "color": "#ff8582", "on": false},
+{"id": "aea", "kind": "a", "section": "arteries", "label": "A. iliaca externa", "keys": ["External iliac artery.l", "External iliac artery.r"], "color": "#ff8582", "on": false},
+{"id": "aia", "kind": "a", "section": "arteries", "label": "A. iliaca interna", "keys": ["Internal iliac artery.l", "Internal iliac artery.r"], "color": "#ff8582", "on": false},
+{"id": "div", "kind": "a", "section": "arteries", "label": "A. iliaca interna – främre/bakre divisioner", "keys": ["Anterior division of internal iliac artery.l", "Anterior division of internal iliac artery.r", "Posterior division of internal iliac artery.l", "Posterior division of internal iliac artery.r"], "color": "#ff8582", "on": false},
+{"id": "aob", "kind": "a", "section": "arteries", "label": "A. obturatoria", "keys": ["Obturator artery.l", "Obturator artery.r"], "color": "#ff8582", "on": false},
+{"id": "apu", "kind": "a", "section": "arteries", "label": "A. pudenda interna", "keys": ["Internal pudendal artery.l", "Internal pudendal artery.r"], "color": "#ff8582", "on": false},
+{"id": "ams", "kind": "a", "section": "arteries", "label": "A. sacralis mediana", "keys": ["Median sacral artery"], "color": "#ff8582", "on": false},
+{"id": "ars", "kind": "a", "section": "arteries", "label": "A. rectalis superior", "keys": ["Superior anorectal artery"], "color": "#ff8582", "on": false},
+{"id": "vca", "kind": "a", "section": "veins", "label": "V. iliaca communis", "keys": ["Common iliac vein.l", "Common iliac vein.r"], "color": "#78a7ff", "on": false},
+{"id": "vea", "kind": "a", "section": "veins", "label": "V. iliaca externa", "keys": ["External iliac vein.l", "External iliac vein.r"], "color": "#78a7ff", "on": false},
+{"id": "via", "kind": "a", "section": "veins", "label": "V. iliaca interna", "keys": ["Internal iliac vein.l", "Internal iliac vein.r"], "color": "#78a7ff", "on": false},
+{"id": "vpu", "kind": "a", "section": "veins", "label": "V. pudenda interna (osäker passform)", "keys": ["Internal pudendal vein.l", "Internal pudendal vein.r"], "color": "#78a7ff", "on": false},
+{"id": "vsa", "kind": "a", "section": "veins", "label": "Vv. sacrales laterales", "keys": ["Lateral sacral veins.l", "Lateral sacral veins.r"], "color": "#78a7ff", "on": false},
+{"id": "nci", "kind": "a", "section": "nodes", "label": "Iliaca communis", "keys": ["Intermediate common iliac nodes", "Lateral common iliac nodes", "Medial common iliac nodes"], "color": "#a6e78b", "on": false},
+{"id": "nei", "kind": "a", "section": "nodes", "label": "Iliaca externa", "keys": ["Intermediate external iliac nodes.l", "Intermediate external iliac nodes.r", "Medial external iliac nodes.l", "Medial external iliac nodes.r"], "color": "#a6e78b", "on": false},
+{"id": "nob", "kind": "a", "section": "nodes", "label": "Obturatoriska", "keys": ["Obturator nodes.l", "Obturator nodes.r"], "color": "#a6e78b", "on": false},
+{"id": "nsa", "kind": "a", "section": "nodes", "label": "Lateralsakrala", "keys": ["Lateral sacral nodes.l", "Lateral sacral nodes.r"], "color": "#a6e78b", "on": false},
+{"id": "npr", "kind": "a", "section": "nodes", "label": "Pararektala", "keys": ["Pararectal nodes"], "color": "#a6e78b", "on": false},
+{"id": "nsi", "kind": "a", "section": "nodes", "label": "Sigmoidala", "keys": ["Sigmoid nodes"], "color": "#a6e78b", "on": false}
+];
+for(const g of groups){const el=document.createElement('label');el.className='entry';const cb=document.createElement('input');cb.type='checkbox';cb.checked=g.on;g.cb=cb;cb.onchange=draw;const sw=document.createElement('span');sw.className='swatch'+(g.kind==='a'?' dash':'');sw.style.setProperty('--c',g.color);el.append(cb,sw,document.createTextNode(g.label));$(g.section||(g.kind==='p'?'patient':'atlas')).append(el)}
+let i=36, zoom=1.25, cx=256,cy=246,current=null,loadToken=0,drag=null;
+const canvas=$('canvas'),ctx=canvas.getContext('2d');
+function line(value){const a=Uint8Array.from(atob(value),c=>c.charCodeAt(0)),v=new Int16Array(a.buffer),adj=new Map(),edges=[];
+function add(k,e){if(!adj.has(k))adj.set(k,[]);adj.get(k).push(e)}
+for(let n=0;n<v.length;n+=4){const a=v[n]+','+v[n+1],b=v[n+2]+','+v[n+3];if(a===b)continue;const e={a,b,used:false};edges.push(e);add(a,e);add(b,e)}
+function point(k,move){const p=k.split(',').map(Number);if(move)ctx.moveTo(p[0]/10,p[1]/10);else ctx.lineTo(p[0]/10,p[1]/10)}
+function chain(k){point(k,true);while(true){const e=adj.get(k).find(e=>!e.used);if(!e)break;e.used=true;k=e.a===k?e.b:e.a;point(k,false)}}
+ctx.beginPath();for(const [k,es] of adj)if(es.length===1&&!es[0].used)chain(k);for(const e of edges)if(!e.used)chain(e.a);ctx.stroke()}
+function draw(){if(!current)return;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#06080b';ctx.fillRect(0,0,1024,1024);ctx.setTransform(2*zoom,0,0,2*zoom,512-2*zoom*cx,512-2*zoom*cy);ctx.drawImage(current,0,0,512,512);ctx.globalAlpha=+$('opacity').value/100;ctx.lineWidth=1.15/zoom;for(const g of groups){if(!g.cb.checked)continue;ctx.strokeStyle=g.color;ctx.setLineDash(g.kind==='a'?[2.5/zoom,2.1/zoom]:[]);for(const k of g.keys){const v=data[i][g.kind][k];if(v)line(v)}}ctx.globalAlpha=1;ctx.setLineDash([]);$('zoomlabel').textContent=zoom.toFixed(2)+'×';$('oplabel').textContent=$('opacity').value+' %'}
+function select(n){if(!data.length)return; i=Math.max(0,Math.min(data.length-1,n));$('slice').value=i;$('level').textContent=(i+1)+' / '+data.length+' · z '+data[i].z.toFixed(1)+' mm';$('prev').disabled=i===0;$('next').disabled=i===data.length-1;const v7=data[i].overlap_v7||[0,0];$('sv').textContent=data[i].overlap[0].toFixed(2)+' → '+v7[0].toFixed(2)+' cm²';$('bone').textContent=data[i].overlap[1].toFixed(2)+' → '+v7[1].toFixed(2)+' cm²';current=null;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#06080b';ctx.fillRect(0,0,1024,1024);const token=++loadToken;const im=new Image();im.onload=()=>{if(token===loadToken){current=im;draw()}};im.onerror=()=>{$('err').textContent='Bilden kunde inte läsas.'};im.src='data:image/jpeg;base64,'+data[i].jpeg}
+$('slice').oninput=e=>select(+e.target.value);$('prev').onclick=()=>select(i-1);$('next').onclick=()=>select(i+1);$('opacity').oninput=draw;$('zoomin').onclick=()=>{zoom=Math.min(3.5,zoom*1.25);draw()};$('zoomout').onclick=()=>{zoom=Math.max(1,zoom/1.25);if(zoom===1){cx=cy=256}draw()};$('reset').onclick=()=>{zoom=1.25;cx=256;cy=246;draw()};$('onlyMR').onclick=()=>{for(const g of groups)g.cb.checked=false;draw()};$('standard').onclick=()=>{for(const g of groups)g.cb.checked=g.on;draw()};
+function preset(mode){for(const g of groups){g.cb.checked=['rect','prost','sv','blad','ske'].includes(g.id)||(mode==='vascular'&&['aea','aia','aob','ams','ars','vea','via','vsa'].includes(g.id))||(mode==='lymph'&&(g.section==='nodes'||['aea','aia','vea','via'].includes(g.id)))}draw()}
+$('vascular').onclick=()=>preset('vascular');$('lymph').onclick=()=>preset('lymph');
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='BUTTON')return;if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();select(i+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();select(i-1)}});
+canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,cx,cy};canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;const s=512/(canvas.clientWidth*zoom);cx=Math.max(0,Math.min(512,drag.cx-(e.clientX-drag.x)*s));cy=Math.max(0,Math.min(512,drag.cy-(e.clientY-drag.y)*s));draw()};canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};function controls(on){for(const id of ['slice','prev','next','zoomout','zoomin','reset','opacity','standard','onlyMR','vascular','lymph'])$(id).disabled=!on}
+controls(false);
+$('file').onchange=()=>{
+ const f=$('file').files[0]; if(!f)return;
+ const reader=new FileReader(); $('fileStatus').textContent='Läser lokal fil…';
+ reader.onerror=()=>{$('fileStatus').textContent='Filen kunde inte läsas.'};
+ reader.onload=()=>{try{
+ const pkg=JSON.parse(reader.result);
+ if(pkg.format!=='gold-atlas-mr-review-v8'||!Array.isArray(pkg.slices)||!pkg.slices.length||pkg.slices.length>1000)throw Error('Fel filtyp. Välj v8-datafilen.');
+ if(!pkg.slices.every(s=>Number.isFinite(s.z)&&typeof s.jpeg==='string'&&s.jpeg.length>100&&s.p&&s.a&&Array.isArray(s.overlap)&&Array.isArray(s.overlap_v7)))throw Error('Ofullständig MR-data.');
+ data=pkg.slices; $('slice').max=data.length-1; controls(true);
+ $('fileStatus').textContent=data.length+' MR-snitt inlästa. Ingen nätverksöverföring.';
+ $('qc').textContent='Geometrisk jämförelse, inte anatomisk validering. Kontrollvärdena är uppskattningar.';
+ const screen=pkg.reference_screen;
+ if(screen&&screen.structures){
+ const rows=Object.entries(screen.structures);$('refqc').textContent=rows.length+' atlasreferenser. Kontroll: provpunkter på ytorna mot patientens rastergeometri, ej anatomisk validering. Kraniellt/kaudalt utanför MR anges separat.';
+ $('flags').replaceChildren();
+ for(const [name,q] of rows){
+ const high=Object.entries(q.surface_sample_percent_inside||{}).filter(x=>x[1]>=2);
+ const outside=q.outside_mr_axial_range_percent;
+ if(!high.length&&outside<5)continue;
+ const div=document.createElement('p');let t=name+': '+high.map(x=>x[0]+' '+x[1].toFixed(1)+' %').join(', ');
+ if(outside>=5)t+=(high.length?' · ':'')+outside.toFixed(1)+' % av provpunkterna utanför MR:s snittnivåer';
+ div.textContent=t;$('flags').append(div);
+ }}
+ const ix=data.reduce((best,s,k)=>Math.abs(s.z-25)<Math.abs(data[best].z-25)?k:best,0);
+ select(ix);
+ }catch(e){$('fileStatus').textContent='Kunde inte öppna: '+e.message;}};
+ reader.readAsText(f);
+};
+</script></body></html>
